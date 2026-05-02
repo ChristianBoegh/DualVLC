@@ -19,6 +19,7 @@ namespace DualVLC
         private Button btnStepBack = null!;
         private Button btnStepForward = null!;
         private Button btnReset = null!;
+        private Button btnHelp = null!;
         private TableLayoutPanel _videoPanel = null!;
         private Label _label1 = null!;
         private Label _label2 = null!;
@@ -72,6 +73,8 @@ namespace DualVLC
             btnStepBack = MakeButton("◀  Frame", x, y, 90, h, Color.FromArgb(80, 60, 60));
             x += 98;
             btnStepForward = MakeButton("Frame  ▶", x, y, 90, h, Color.FromArgb(60, 80, 60));
+            x += 106;
+            btnHelp = MakeButton("?  Help", x, y, 72, h, Color.FromArgb(80, 80, 80));
 
             btnLoad1.Click += btnLoad1_Click;
             btnLoad2.Click += btnLoad2_Click;
@@ -81,10 +84,11 @@ namespace DualVLC
             btnReset.Click += btnReset_Click;
             btnStepBack.Click += btnStepBack_Click;
             btnStepForward.Click += btnStepForward_Click;
+            btnHelp.Click += btnHelp_Click;
 
             _controlPanel.Controls.AddRange(new Control[]
             {
-                btnLoad1, btnLoad2, btnPlay, btnPause, btnStop, btnReset, btnStepBack, btnStepForward
+                btnLoad1, btnLoad2, btnPlay, btnPause, btnStop, btnReset, btnStepBack, btnStepForward, btnHelp
             });
 
             // ── Labels ──────────────────────────────────────────────

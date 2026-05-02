@@ -332,6 +332,38 @@ namespace DualVLC
                 : $"{t.Minutes}:{t.Seconds:D2}";
         }
 
+        private void btnHelp_Click(object sender, EventArgs e)
+        {
+            MessageBox.Show(
+                "BUTTONS\n" +
+                "──────────────────────────────\n" +
+                "Load Video 1 / 2   Open a video file (or drag & drop onto the player)\n" +
+                "▶ Play             Start both videos simultaneously\n" +
+                "⏸ Pause            Pause both videos\n" +
+                "⏹ Stop             Stop both videos\n" +
+                "↺ Reset            Return both videos to the first frame\n" +
+                "◀ Frame            Step both videos back one frame\n" +
+                "Frame ▶            Step both videos forward one frame\n" +
+                "\n" +
+                "KEYBOARD SHORTCUTS\n" +
+                "──────────────────────────────\n" +
+                "Enter              Play (when stopped/paused)  /  Stop (when playing)\n" +
+                "Space              Pause\n" +
+                "← Left Arrow       Step back one frame\n" +
+                "→ Right Arrow      Step forward one frame\n" +
+                "R  or  Home        Reset to first frame\n" +
+                "Escape             Stop\n" +
+                "\n" +
+                "TIPS\n" +
+                "──────────────────────────────\n" +
+                "• Drag a video file directly onto either player window to load it\n" +
+                "• Frame stepping works best while paused\n" +
+                "• Reset works from any state, including after the video has ended",
+                "Dual VLC Player — Help",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+        }
+
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
             switch (keyData)
