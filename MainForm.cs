@@ -50,6 +50,7 @@ namespace DualVLC
             player.Media?.Dispose();
             player.Media = new Media(_libVLC, dialog.FileName, FromType.FromPath);
             nameLabel.Text = $"Video {slot} — {Path.GetFileName(dialog.FileName)}";
+            await ShowFirstFrameAsync(player);
             await DisplayMediaInfoAsync(player, infoLabel, dialog.FileName);
         }
 
@@ -79,6 +80,7 @@ namespace DualVLC
             player.Media?.Dispose();
             player.Media = new Media(_libVLC, files[0], FromType.FromPath);
             nameLabel.Text = $"Video {slot} — {Path.GetFileName(files[0])}";
+            await ShowFirstFrameAsync(player);
             await DisplayMediaInfoAsync(player, infoLabel, files[0]);
         }
 
@@ -221,6 +223,17 @@ namespace DualVLC
             await Task.Delay(30); // give VLC time to advance player.Time after NextFrame
             UpdateTimeLabel(_timeLabel1, _player1);
             UpdateTimeLabel(_timeLabel2, _player2);
+        }
+
+        private static async Task ShowFirstFrameAsync(MediaPlayer player)
+        {
+            player.Play();
+            for (int i = 0; i < 50 && player.State != VLCState.Playing; i++)
+                await Task.Delay(20);
+            player.SetPause(true);
+            for (int i = 0; i < 25 && player.State != VLCState.Paused; i++)
+                await Task.Delay(20);
+            player.Time = 0;
         }
 
         // Ensures the player is in Paused state and ready to seek/step.
