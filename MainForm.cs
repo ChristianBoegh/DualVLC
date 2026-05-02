@@ -200,6 +200,10 @@ namespace DualVLC
         {
             _player1.Stop();
             _player2.Stop();
+            await Task.WhenAll(
+                WaitForStateAsync(_player1, VLCState.Stopped),
+                WaitForStateAsync(_player2, VLCState.Stopped)
+            );
             await Task.WhenAll(ShowFirstFrameAsync(_player1), ShowFirstFrameAsync(_player2));
             UpdateTimeLabel(_timeLabel1, _player1);
             UpdateTimeLabel(_timeLabel2, _player2);
@@ -229,13 +233,19 @@ namespace DualVLC
 
         private static async Task ShowFirstFrameAsync(MediaPlayer player)
         {
+            if (player.Media == null) return;
             player.Play();
             for (int i = 0; i < 50 && player.State != VLCState.Playing; i++)
                 await Task.Delay(20);
             player.SetPause(true);
             for (int i = 0; i < 25 && player.State != VLCState.Paused; i++)
                 await Task.Delay(20);
-            player.Time = 0;
+        }
+
+        private static async Task WaitForStateAsync(MediaPlayer player, VLCState state, int timeoutMs = 1000)
+        {
+            for (int i = 0; i < timeoutMs / 20 && player.State != state; i++)
+                await Task.Delay(20);
         }
 
         // Ensures the player is in Paused state and ready to seek/step.
