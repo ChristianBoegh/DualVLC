@@ -196,11 +196,13 @@ namespace DualVLC
             _player2.Stop();
         }
 
-        private void btnReset_Click(object sender, EventArgs e)
+        private async void btnReset_Click(object sender, EventArgs e)
         {
-            // Stop() works in all states (including Ended) and resets position to 0
             _player1.Stop();
             _player2.Stop();
+            await Task.WhenAll(ShowFirstFrameAsync(_player1), ShowFirstFrameAsync(_player2));
+            UpdateTimeLabel(_timeLabel1, _player1);
+            UpdateTimeLabel(_timeLabel2, _player2);
         }
 
         private async void btnStepBack_Click(object sender, EventArgs e)
