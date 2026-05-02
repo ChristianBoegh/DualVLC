@@ -198,12 +198,6 @@ namespace DualVLC
 
         private async void btnReset_Click(object sender, EventArgs e)
         {
-            _player1.Stop();
-            _player2.Stop();
-            await Task.WhenAll(
-                WaitForStateAsync(_player1, VLCState.Stopped),
-                WaitForStateAsync(_player2, VLCState.Stopped)
-            );
             await Task.WhenAll(ShowFirstFrameAsync(_player1), ShowFirstFrameAsync(_player2));
             UpdateTimeLabel(_timeLabel1, _player1);
             UpdateTimeLabel(_timeLabel2, _player2);
@@ -235,11 +229,18 @@ namespace DualVLC
         {
             if (player.Media == null) return;
             player.Play();
+            // Wait for Playing state
             for (int i = 0; i < 50 && player.State != VLCState.Playing; i++)
+                await Task.Delay(20);
+            // Wait for player.Time to advance — guarantees the video output is live
+            // and at least one frame has been decoded and rendered
+            for (int i = 0; i < 100 && player.Time <= 0; i++)
                 await Task.Delay(20);
             player.SetPause(true);
             for (int i = 0; i < 25 && player.State != VLCState.Paused; i++)
                 await Task.Delay(20);
+            // Seek back to the actual first frame
+            player.Time = 0;
         }
 
         private static async Task WaitForStateAsync(MediaPlayer player, VLCState state, int timeoutMs = 1000)
