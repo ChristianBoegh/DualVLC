@@ -332,6 +332,41 @@ namespace DualVLC
                 : $"{t.Minutes}:{t.Seconds:D2}";
         }
 
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            switch (keyData)
+            {
+                case Keys.Enter:
+                    if (_player1.IsPlaying || _player2.IsPlaying)
+                        btnStop_Click(this, EventArgs.Empty);
+                    else
+                        btnPlay_Click(this, EventArgs.Empty);
+                    return true;
+
+                case Keys.Space:
+                    btnPause_Click(this, EventArgs.Empty);
+                    return true;
+
+                case Keys.Left:
+                    btnStepBack_Click(this, EventArgs.Empty);
+                    return true;
+
+                case Keys.Right:
+                    btnStepForward_Click(this, EventArgs.Empty);
+                    return true;
+
+                case Keys.R:
+                case Keys.Home:
+                    btnReset_Click(this, EventArgs.Empty);
+                    return true;
+
+                case Keys.Escape:
+                    btnStop_Click(this, EventArgs.Empty);
+                    return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             _timer.Stop();
