@@ -228,8 +228,15 @@ namespace DualVLC
         private static async Task ShowFirstFrameAsync(MediaPlayer player)
         {
             if (player.Media == null) return;
+
+            // Ended state: Play() is a no-op — must Stop first to reset the pipeline
+            if (player.State == VLCState.Ended)
+            {
+                player.Stop();
+                await WaitForStateAsync(player, VLCState.Stopped);
+            }
+
             player.Play();
-            // Wait for Playing state
             for (int i = 0; i < 50 && player.State != VLCState.Playing; i++)
                 await Task.Delay(20);
             // Wait for player.Time to advance — guarantees the video output is live
@@ -239,7 +246,6 @@ namespace DualVLC
             player.SetPause(true);
             for (int i = 0; i < 25 && player.State != VLCState.Paused; i++)
                 await Task.Delay(20);
-            // Seek back to the actual first frame
             player.Time = 0;
         }
 
