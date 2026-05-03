@@ -50,6 +50,7 @@ namespace DualVLC
             player.Media?.Dispose();
             player.Media = new Media(_libVLC, dialog.FileName, FromType.FromPath);
             nameLabel.Text = $"Video {slot} — {Path.GetFileName(dialog.FileName)}";
+            await ShowFirstFrameAsync(player);
             await DisplayMediaInfoAsync(player, infoLabel, dialog.FileName);
         }
 
@@ -79,6 +80,7 @@ namespace DualVLC
             player.Media?.Dispose();
             player.Media = new Media(_libVLC, files[0], FromType.FromPath);
             nameLabel.Text = $"Video {slot} — {Path.GetFileName(files[0])}";
+            await ShowFirstFrameAsync(player);
             await DisplayMediaInfoAsync(player, infoLabel, files[0]);
         }
 
@@ -194,11 +196,11 @@ namespace DualVLC
             _player2.Stop();
         }
 
-        private void btnReset_Click(object sender, EventArgs e)
+        private async void btnReset_Click(object sender, EventArgs e)
         {
-            // Stop() works in all states (including Ended) and resets position to 0
-            _player1.Stop();
-            _player2.Stop();
+            await Task.WhenAll(ShowFirstFrameAsync(_player1), ShowFirstFrameAsync(_player2));
+            UpdateTimeLabel(_timeLabel1, _player1);
+            UpdateTimeLabel(_timeLabel2, _player2);
         }
 
         private async void btnStepBack_Click(object sender, EventArgs e)
@@ -221,6 +223,36 @@ namespace DualVLC
             await Task.Delay(30); // give VLC time to advance player.Time after NextFrame
             UpdateTimeLabel(_timeLabel1, _player1);
             UpdateTimeLabel(_timeLabel2, _player2);
+        }
+
+        private static async Task ShowFirstFrameAsync(MediaPlayer player)
+        {
+            if (player.Media == null) return;
+
+            // Ended state: Play() is a no-op — must Stop first to reset the pipeline
+            if (player.State == VLCState.Ended)
+            {
+                player.Stop();
+                await WaitForStateAsync(player, VLCState.Stopped);
+            }
+
+            player.Play();
+            for (int i = 0; i < 50 && player.State != VLCState.Playing; i++)
+                await Task.Delay(20);
+            // Wait for player.Time to advance — guarantees the video output is live
+            // and at least one frame has been decoded and rendered
+            for (int i = 0; i < 100 && player.Time <= 0; i++)
+                await Task.Delay(20);
+            player.SetPause(true);
+            for (int i = 0; i < 25 && player.State != VLCState.Paused; i++)
+                await Task.Delay(20);
+            player.Time = 0;
+        }
+
+        private static async Task WaitForStateAsync(MediaPlayer player, VLCState state, int timeoutMs = 1000)
+        {
+            for (int i = 0; i < timeoutMs / 20 && player.State != state; i++)
+                await Task.Delay(20);
         }
 
         // Ensures the player is in Paused state and ready to seek/step.
@@ -298,6 +330,73 @@ namespace DualVLC
             return t.Hours > 0
                 ? $"{t.Hours}:{t.Minutes:D2}:{t.Seconds:D2}"
                 : $"{t.Minutes}:{t.Seconds:D2}";
+        }
+
+        private void btnHelp_Click(object sender, EventArgs e)
+        {
+            MessageBox.Show(
+                "BUTTONS\n" +
+                "──────────────────────────────\n" +
+                "Load Video 1 / 2   Open a video file (or drag & drop onto the player)\n" +
+                "▶ Play             Start both videos simultaneously\n" +
+                "⏸ Pause            Pause both videos\n" +
+                "⏹ Stop             Stop both videos\n" +
+                "↺ Reset            Return both videos to the first frame\n" +
+                "◀ Frame            Step both videos back one frame\n" +
+                "Frame ▶            Step both videos forward one frame\n" +
+                "\n" +
+                "KEYBOARD SHORTCUTS\n" +
+                "──────────────────────────────\n" +
+                "Enter              Play (when stopped/paused)  /  Stop (when playing)\n" +
+                "Space              Pause\n" +
+                "← Left Arrow       Step back one frame\n" +
+                "→ Right Arrow      Step forward one frame\n" +
+                "R  or  Home        Reset to first frame\n" +
+                "Escape             Stop\n" +
+                "\n" +
+                "TIPS\n" +
+                "──────────────────────────────\n" +
+                "• Drag a video file directly onto either player window to load it\n" +
+                "• Frame stepping works best while paused\n" +
+                "• Reset works from any state, including after the video has ended",
+                "Dual VLC Player — Help",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            switch (keyData)
+            {
+                case Keys.Enter:
+                    if (_player1.IsPlaying || _player2.IsPlaying)
+                        btnStop_Click(this, EventArgs.Empty);
+                    else
+                        btnPlay_Click(this, EventArgs.Empty);
+                    return true;
+
+                case Keys.Space:
+                    btnPause_Click(this, EventArgs.Empty);
+                    return true;
+
+                case Keys.Left:
+                    btnStepBack_Click(this, EventArgs.Empty);
+                    return true;
+
+                case Keys.Right:
+                    btnStepForward_Click(this, EventArgs.Empty);
+                    return true;
+
+                case Keys.R:
+                case Keys.Home:
+                    btnReset_Click(this, EventArgs.Empty);
+                    return true;
+
+                case Keys.Escape:
+                    btnStop_Click(this, EventArgs.Empty);
+                    return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)
