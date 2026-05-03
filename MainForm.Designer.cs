@@ -125,8 +125,16 @@ namespace DualVLC
             _videoView1.DragDrop += videoView1_DragDrop;
             _videoView2.DragDrop += videoView2_DragDrop;
 
-            _videoPanel.Controls.Add(_videoView1,  0, 0);
-            _videoPanel.Controls.Add(_videoView2,  1, 0);
+            // Wrapping each VideoView in a Panel gives VLC's native Win32 rendering
+            // surface a proper clipping boundary, preventing it from painting over
+            // sibling managed controls (buttons, labels).
+            var videoContainer1 = new Panel { Dock = DockStyle.Fill, BackColor = Color.Black };
+            var videoContainer2 = new Panel { Dock = DockStyle.Fill, BackColor = Color.Black };
+            videoContainer1.Controls.Add(_videoView1);
+            videoContainer2.Controls.Add(_videoView2);
+
+            _videoPanel.Controls.Add(videoContainer1, 0, 0);
+            _videoPanel.Controls.Add(videoContainer2, 1, 0);
             _videoPanel.Controls.Add(_label1,      0, 1);
             _videoPanel.Controls.Add(_label2,      1, 1);
             _videoPanel.Controls.Add(_timeLabel1,  0, 2);
